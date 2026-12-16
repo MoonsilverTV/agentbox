@@ -1,7 +1,8 @@
 # agentbox guest: headless NixOS sandbox VM for AI coding agents (microvm.nix + qemu), reachable via tailscale.
-# Everything personal (hostname, user, keys, git identity) comes in through `agentbox.*`, nothing is hardcoded.
+# Everything host- or user-specific (hostname, user, keys, git identity, ports) is set through `agentbox.*`.
 {
   config,
+  options,
   lib,
   pkgs,
   ...
@@ -27,7 +28,7 @@ in
       };
       sshKeys = mkOption {
         type = types.listOf types.str;
-        description = "Public SSH keys authorized for the user. Note the key comment (often an email) travels with the key.";
+        description = "Public SSH keys authorized for the user.";
       };
     };
 
@@ -77,13 +78,13 @@ in
             };
             port = mkOption {
               type = types.port;
-              default = 2222;
+              description = "Must be unique per VM on a host, the second qemu fails to bind otherwise.";
             };
           };
         }
       );
-      default = { };
-      description = "Host port forwarded to the guest's sshd (bootstrap/fallback access), null to disable.";
+      example = lib.literalExpression "{ port = 2222; }";
+      description = "Host port forwarded to the guest's sshd (bootstrap/fallback access), null to disable. No default on purpose, see `port`.";
     };
 
     stateDir = mkOption {
@@ -148,6 +149,11 @@ in
       {
         assertion = cfg.user.sshKeys != [ ];
         message = "agentbox.user.sshKeys is empty, you would not be able to log in.";
+      }
+      {
+        # nullOr would silently fall back to null, make the choice explicit
+        assertion = options.agentbox.sshForward.isDefined;
+        message = "agentbox.sshForward is not set: use { port = <unique per VM on this host>; } or null.";
       }
     ];
 

@@ -2,7 +2,7 @@
 
 A headless NixOS microVM ([microvm.nix](https://github.com/microvm-nix/microvm.nix) + qemu/KVM) to use as a sandbox for AI coding agents. It joins your tailnet and, optionally, runs the [t3code](https://github.com/pingdotgg/t3code) backend behind `tailscale serve`.
 
-The flake contains no personal data. Hostname, user, SSH keys and git identity are all settings you provide.
+Everything host- or user-specific (hostname, user, SSH keys, git identity, SSH forward port) is a setting you provide.
 
 ## What you get
 
@@ -30,6 +30,7 @@ microvm.vms.agentbox = {
       name = "agentbox";
       user.name = "alice";
       user.sshKeys = [ "ssh-ed25519 AAAA..." ];
+      sshForward.port = 2222; # unique per VM on this host
       hostStore = true; # share the host's /nix/store via virtiofs
     };
   };
@@ -54,11 +55,11 @@ nix build .#default
 |---|---|---|
 | `name` | required | Hostname and tailnet name |
 | `user.name` | required | Login user, t3code user, tailscale operator |
-| `user.sshKeys` | required | Must be non-empty. The key comment travels with the key |
+| `user.sshKeys` | required | Must be non-empty |
 | `git.name`, `git.email` | `null` | System git identity, unset when null |
 | `passwordlessSudo` | `true` | |
 | `vcpu`, `mem` | `4`, `8192` | `mem` in MiB |
-| `sshForward` | `{ address = "127.0.0.1"; port = 2222; }` | Host port forwarded to the guest's sshd. `null` disables it, `address = ""` binds all interfaces |
+| `sshForward` | required | `{ port = 2222; }` forwards a host port to the guest's sshd, `null` disables it. `port` must be unique per VM on a host. `address` defaults to `127.0.0.1`, `""` binds all interfaces |
 | `stateDir` | `null` | Where the volume images go. `null` means relative to the runner's working dir, which suits `microvm.vms` |
 | `volumes.{nix,var,home}Size` | 50G / 20G / 150G | In MiB, sparse |
 | `hostStore` | `false` | `true` shares the host store via virtiofs. `false` bakes it into an erofs image |
@@ -79,6 +80,4 @@ Tailscale state lives on `var.img`, so this is needed once. After that, `ssh ali
 
 ## Development
 
-`./ci.sh` runs the eval checks, the template, formatting and a leak scan. `./ci.sh --build` also builds a full example VM. There is no hosted CI.
-
-The leak scan reads regexes from `.leakcheck`, which is gitignored because the patterns are the private data. Put your names, emails, key fragments and domains in it.
+`./ci.sh` runs the eval checks, the template and formatting. `./ci.sh --build` also builds a full example VM. There is no hosted CI.

@@ -45,9 +45,10 @@
           ++ modules;
         };
 
-      # placeholder settings for checks, never real data
+      # placeholder settings for checks
       example = {
         name = "agentbox-example";
+        sshForward.port = 2222;
         user.name = "alice";
         user.sshKeys = [
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIExampleKeyDoNotUse0000000000000000000000 alice"
@@ -82,7 +83,7 @@
         description = "Standalone agentbox with your own settings";
       };
 
-      # eval-only: proves the module works with placeholder data, without building the VM
+      # eval-only: proves the module evaluates, without building the VM
       checks.x86_64-linux =
         let
           pkgs = nixpkgs.legacyPackages.x86_64-linux;
