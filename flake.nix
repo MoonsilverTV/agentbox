@@ -101,6 +101,7 @@
                 t3code.enable = false;
                 docker.enable = false;
                 git.email = "alice@example.com";
+                tailscale.tags = [ "tag:agent" ];
               }
             )
           );

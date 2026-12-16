@@ -122,6 +122,13 @@ in
       default = true;
     };
 
+    tailscale.tags = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      example = [ "tag:agent" ];
+      description = "Tags to advertise on login. Tailscale only applies tags at `tailscale up`, so they go into `agentbox-join` (and into the unattended login, if you set services.tailscale.authKeyFile). Your tailnet policy must list the user as a tagOwner.";
+    };
+
     t3code.enable = mkOption {
       type = types.bool;
       default = true;
@@ -211,6 +218,13 @@ in
 
     services.tailscale.enable = true;
     services.tailscale.extraSetFlags = [ "--operator=${cfg.user.name}" ]; # t3 runs `tailscale serve` as the user
+    # only used by tailscaled-autoconnect (authKeyFile) and agentbox-join; `tailscale set` cannot apply tags
+    services.tailscale.extraUpFlags = [
+      "--ssh"
+    ]
+    ++ lib.optional (
+      cfg.tailscale.tags != [ ]
+    ) "--advertise-tags=${lib.concatStringsSep "," cfg.tailscale.tags}";
     services.openssh = {
       enable = true;
       settings = {
@@ -290,6 +304,12 @@ in
         gcc
         gnumake
       ])
+      ++ [
+        # first-boot login with the right flags; re-running it later must repeat them, else tailscale refuses
+        (pkgs.writeShellScriptBin "agentbox-join" ''
+          exec sudo tailscale up ${lib.escapeShellArgs config.services.tailscale.extraUpFlags} "$@"
+        '')
+      ]
       ++ cfg.agents
       ++ lib.optional cfg.t3code.enable pkgs.t3code
       ++ cfg.extraPackages;
